@@ -110,8 +110,13 @@ $config['core']['compannyIMG'] = getenv('corp_url_img');
 # Time in seconds for the lifetime of a session, after this time, the user must
 # log back in, if you dont want to use the session life set the value in -1, li this
 #  $config['users']['sessionLifetime'] = -1;
-
-$config['users']['sessionLifetime'] = getenv('sessionLifetime');
+#
+# FIX: si la variable de ambiente no existe, getenv() devuelve false y la
+# comprobacion (time()-lastAccess) > false fuerza la expiracion inmediata de
+# TODAS las sesiones (403 en cualquier ruta que requiera login). Por defecto:
+# -1 (sin expiracion), igual que el settings.php.dist del repo.
+$_slt = getenv('sessionLifetime');
+$config['users']['sessionLifetime'] = ($_slt === false || trim((string) $_slt) === '') ? -1 : (int) $_slt;
 
 /*******************************************************************************
  * You should not need to touch anything beyond this point
