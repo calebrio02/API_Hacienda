@@ -2,7 +2,12 @@ FROM php:7.4-apache
 LABEL version="1.1"
 # VOLUME [ "/var/www/html" ]
 # VOLUME [ "/var/www/api" ]
-RUN apt-get update && apt-get -y install libpng-dev curl libcurl4-openssl-dev openssl netcat
+# Debian bullseye (base de php:7.4-apache) fue archivado en 2026: los repos
+# live ya no sirven paquetes. Se apunta solo al mirror de archivo.
+RUN printf "deb http://archive.debian.org/debian bullseye main\n" > /etc/apt/sources.list \
+    && rm -f /etc/apt/sources.list.d/*.list \
+    && apt-get -o Acquire::Check-Valid-Until=false update \
+    && apt-get -o Acquire::Check-Valid-Until=false -y install libpng-dev curl libcurl4-openssl-dev openssl netcat
 RUN docker-php-ext-install pdo pdo_mysql mysqli gd curl
 RUN a2enmod rewrite
 COPY ./docker-php-apache/docker-entrypoint.sh /usr/local/bin/
