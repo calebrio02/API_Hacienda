@@ -1,0 +1,69 @@
+# CRLibre API_Hacienda - despliegue VPS asgreyshopping (cliente FE-CR)
+# Acceso SOLO via Tailscale (100.100.1.4) - sin publica nada a internet,
+# sin router traefik. Los secretos (DB_*, cryptoKey, core_*) vienen del
+# .env que Dokploy escribe en este directorio.
+services:
+  php-apache:
+    container_name: ${APP_CONTAINER_NAME:-crlibre-app}
+    build:
+      context: .
+      dockerfile: ./docker-php-apache/Dockerfile
+    ports:
+      - 100.100.1.4:8080:80
+      - 100.100.1.4:8443:443
+    env_file:
+      - ./docker-php-apache/php-apache.env
+    environment:
+      CRLIBRE_API_HACIENDA_DB_HOST: ${CRLIBRE_API_HACIENDA_DB_HOST:-mariadb}
+      CRLIBRE_API_HACIENDA_DB_NAME: ${DB_NAME:-crlibre-api}
+      CRLIBRE_API_HACIENDA_DB_USER: ${DB_USER:-crlibre}
+      CRLIBRE_API_HACIENDA_DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME:-crlibre-api}
+      DB_USERNAME: ${DB_USER:-crlibre}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_HOST: ${DB_HOST:-mariadb}
+      core_install: ${core_install}
+      cryptoKey: ${cryptoKey}
+      core_siteName: ${core_siteName}
+      core_host: ${core_host}
+    depends_on:
+      - mariadb
+    networks:
+      - crlibrenet
+      - dokploy-network
+      - default
+    labels:
+      - traefik.enable=false
+  mariadb:
+    image: mariadb:10.11.4
+    container_name: ${MARIADB_CONTAINER_NAME:-crlibre-mariadb}
+    ports:
+      - 100.100.1.4:4407:3306
+    env_file:
+      - ./docker-php-apache/php-apache.env
+    volumes:
+      - db_data:/var/lib/mysql
+    environment:
+      TZ: America/Costa_Rica
+      MYSQL_ALLOW_EMPTY_PASSWORD: "no"
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_USER: ${DB_USER:-crlibre}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME:-crlibre-api}
+    restart: always
+    tty: true
+    networks:
+      - crlibrenet
+    labels:
+      - traefik.enable=false
+
+networks:
+  crlibrenet:
+    driver: bridge
+    driver_opts:
+      com.docker.network.enable_ipv6: "false"
+  dokploy-network:
+    external: true
+
+volumes:
+  db_data: null
